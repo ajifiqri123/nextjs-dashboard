@@ -4,116 +4,91 @@ import { ArrowLeftIcon, ArrowRightIcon } from '@heroicons/react/24/outline';
 import clsx from 'clsx';
 import Link from 'next/link';
 import { generatePagination } from '@/app/lib/utils';
+import { usePathname, useSearchParams } from 'next/navigation';
 
 export default function Pagination({ totalPages }: { totalPages: number }) {
-  // NOTE: Uncomment this code in Chapter 10
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const currentPage = Number(searchParams.get('page')) || 1;
 
-  // const allPages = generatePagination(currentPage, totalPages);
+  const createPageURL = (pageNumber: number | string) => {
+    const params = new URLSearchParams(searchParams as any);
+    params.set('page', pageNumber.toString());
+    return `${pathname}?${params.toString()}`;
+  };
+
+  // generatePagination is expected to return an array like: [1, 2, '...', 10]
+  const pages: Array<number | string> = generatePagination
+    ? (generatePagination as any)(totalPages, currentPage)
+    : Array.from({ length: totalPages }, (_, i) => i + 1);
+
+  const prevPage = Math.max(1, currentPage - 1);
+  const nextPage = Math.min(totalPages, currentPage + 1);
 
   return (
-    <>
-      {/*  NOTE: Uncomment this code in Chapter 10 */}
+    <nav className="inline-flex items-center gap-2" aria-label="Pagination">
+      {/* Prev button */}
+      <Link
+        href={createPageURL(prevPage)}
+        aria-label="Previous page"
+        className={clsx(
+          'inline-flex h-10 w-10 items-center justify-center rounded-md border p-2 transition',
+          {
+            'pointer-events-none opacity-50': currentPage <= 1,
+            'hover:shadow-md': currentPage > 1,
+          }
+        )}
+      >
+        <ArrowLeftIcon className="h-4 w-4" />
+      </Link>
 
-      {/* <div className="inline-flex">
-        <PaginationArrow
-          direction="left"
-          href={createPageURL(currentPage - 1)}
-          isDisabled={currentPage <= 1}
-        />
-
-        <div className="flex -space-x-px">
-          {allPages.map((page, index) => {
-            let position: 'first' | 'last' | 'single' | 'middle' | undefined;
-
-            if (index === 0) position = 'first';
-            if (index === allPages.length - 1) position = 'last';
-            if (allPages.length === 1) position = 'single';
-            if (page === '...') position = 'middle';
-
+      {/* Page numbers */}
+      <div className="inline-flex items-center gap-1">
+        {pages.map((p, idx) => {
+          if (typeof p === 'string') {
             return (
-              <PaginationNumber
-                key={`${page}-${index}`}
-                href={createPageURL(page)}
-                page={page}
-                position={position}
-                isActive={currentPage === page}
-              />
+              <span key={`sep-${idx}`} className="inline-flex h-10 items-center justify-center px-3">
+                {p}
+              </span>
             );
-          })}
-        </div>
+          }
 
-        <PaginationArrow
-          direction="right"
-          href={createPageURL(currentPage + 1)}
-          isDisabled={currentPage >= totalPages}
-        />
-      </div> */}
-    </>
-  );
-}
+          const pageNumber = Number(p);
+          const isActive = pageNumber === currentPage;
 
-function PaginationNumber({
-  page,
-  href,
-  isActive,
-  position,
-}: {
-  page: number | string;
-  href: string;
-  position?: 'first' | 'last' | 'middle' | 'single';
-  isActive: boolean;
-}) {
-  const className = clsx(
-    'flex h-10 w-10 items-center justify-center text-sm border',
-    {
-      'rounded-l-md': position === 'first' || position === 'single',
-      'rounded-r-md': position === 'last' || position === 'single',
-      'z-10 bg-blue-600 border-blue-600 text-white': isActive,
-      'hover:bg-gray-100': !isActive && position !== 'middle',
-      'text-gray-300': position === 'middle',
-    },
-  );
+          return (
+            <Link
+              key={pageNumber}
+              href={createPageURL(pageNumber)}
+              aria-current={isActive ? 'page' : undefined}
+              className={clsx(
+                'inline-flex h-10 min-w-[40px] items-center justify-center rounded-md border px-3 text-sm transition',
+                {
+                  'bg-primary-600 text-white shadow-md': isActive,
+                  'hover:shadow-sm': !isActive,
+                }
+              )}
+            >
+              {pageNumber}
+            </Link>
+          );
+        })}
+      </div>
 
-  return isActive || position === 'middle' ? (
-    <div className={className}>{page}</div>
-  ) : (
-    <Link href={href} className={className}>
-      {page}
-    </Link>
-  );
-}
-
-function PaginationArrow({
-  href,
-  direction,
-  isDisabled,
-}: {
-  href: string;
-  direction: 'left' | 'right';
-  isDisabled?: boolean;
-}) {
-  const className = clsx(
-    'flex h-10 w-10 items-center justify-center rounded-md border',
-    {
-      'pointer-events-none text-gray-300': isDisabled,
-      'hover:bg-gray-100': !isDisabled,
-      'mr-2 md:mr-4': direction === 'left',
-      'ml-2 md:ml-4': direction === 'right',
-    },
-  );
-
-  const icon =
-    direction === 'left' ? (
-      <ArrowLeftIcon className="w-4" />
-    ) : (
-      <ArrowRightIcon className="w-4" />
-    );
-
-  return isDisabled ? (
-    <div className={className}>{icon}</div>
-  ) : (
-    <Link className={className} href={href}>
-      {icon}
-    </Link>
+      {/* Next button */}
+      <Link
+        href={createPageURL(nextPage)}
+        aria-label="Next page"
+        className={clsx(
+          'inline-flex h-10 w-10 items-center justify-center rounded-md border p-2 transition',
+          {
+            'pointer-events-none opacity-50': currentPage >= totalPages,
+            'hover:shadow-md': currentPage < totalPages,
+          }
+        )}
+      >
+        <ArrowRightIcon className="h-4 w-4" />
+      </Link>
+    </nav>
   );
 }
